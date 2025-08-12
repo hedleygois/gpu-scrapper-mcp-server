@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>MCP WebSocket Test</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.6.1/sockjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+</head>
+<body>
+    <h1>MCP WebSocket JSON-RPC Test</h1>
+    <div>
+        <button onclick="connectSockJs()">Connect (SockJS)</button>
+        <button onclick="connectNative()">Connect (Native WS)</button>
+        <button onclick="listTools()">List Tools</button>
+        <button onclick="getSchema()">Get Schema</button>
+        <button onclick="disconnect()">Disconnect</button>
+    </div>
+    <div id="output" style="margin-top: 20px; padding: 10px; border: 1px solid #ccc; min-height: 200px; font-family: monospace;"></div>
+
+    <script>
+        let stompClient = null;
+        let connected = false;
+        let nativeWs = null;
+
+        function log(message) {
+            const output = document.getElementById('output');
+            output.innerHTML += new Date().toLocaleTimeString() + ': ' + message + '<br>';
+            output.scrollTop = output.scrollHeight;
+        }
+
+        function connectSockJs() {
+            const socket = new SockJS('http://localhost:8080/ws-sockjs');
+            stompClient = Stomp.over(socket);
+            
+            stompClient.connect({}, function (frame) {
+                log('Connected via SockJS: ' + frame);
+                connected = true;
+                
+                stompClient.subscribe('/topic/response', function (response) {
+                    log('Received (STOMP): ' + response.body);
+                });
+            }, function (error) {
+                log('Connection error: ' + error);
+            });
+        }
+
+        function connectNative() {
+            nativeWs = new WebSocket('ws://localhost:8080/ws');
+            nativeWs.onopen = () => log('Native WS connected');
+            nativeWs.onmessage = (e) => log('Native WS message: ' + e.data);
+            nativeWs.onerror = (e) => log('Native WS error');
+            nativeWs.onclose = () => log('Native WS closed');
+        }
+
+        function disconnect() {
+            if (stompClient) {
+                stompClient.disconnect(() => log('Disconnected STOMP'));
+                connected = false;
+            }
+            if (nativeWs) {
+                nativeWs.close();
+                nativeWs = null;
+            }
+        }
+
+        function listTools() {
+            // Prefer native if connected
+            if (nativeWs && nativeWs.readyState === WebSocket.OPEN) {
+                const request = { jsonrpc: "2.0", id: "n1", method: "tools/list", params: null };
+                nativeWs.send(JSON.stringify(request));
+                log('Sent (native): ' + JSON.stringify(request));
+                return;
+            }
+
+            if (!connected) {
+                log('Not connected (STOMP). Please connect first.');
+                return;
+            }
+            
+            const request = { jsonrpc: "2.0", id: "s1", method: "tools/list", params: null };
+            stompClient.send("/app/rpc", {}, JSON.stringify(request));
+            log('Sent (STOMP): ' + JSON.stringify(request));
+        }
+
+        function getSchema() {
+            if (nativeWs && nativeWs.readyState === WebSocket.OPEN) {
+                const request = { jsonrpc: "2.0", id: "n2", method: "tools/call", params: { name: "get_sqlite_schema", arguments: null } };
+                nativeWs.send(JSON.stringify(request));
+                log('Sent (native): ' + JSON.stringify(request));
+                return;
+            }
+
+            if (!connected) {
+                log('Not connected (STOMP). Please connect first.');
+                return;
+            }
+            
+            const request = { jsonrpc: "2.0", id: "s2", method: "tools/call", params: { name: "get_sqlite_schema", arguments: null } };
+            stompClient.send("/app/rpc", {}, JSON.stringify(request));
+            log('Sent (STOMP): ' + JSON.stringify(request));
+        }
+    </script>
+</body>
+</html>
