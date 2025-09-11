@@ -30,8 +30,8 @@ public class SqliteTools {
     public record SchemaResult(List<SchemaTable> tables) {}
 
     @Tool(
-            name = "get_sqlite_schema",
-            description = "Return a concise schema of the SQLite database (non-internal tables only). Use this before writing queries."
+            name = "get_schema",
+            description = "Return a concise schema of the database (non-internal tables only). Use this before writing queries."
     )
     public SchemaResult getSqliteSchema() {
         List<String> tableNames = jdbcTemplate.queryForList(
@@ -53,11 +53,11 @@ public class SqliteTools {
     }
 
     @Tool(
-            name = "query_sqlite",
-            description = "Execute a safe, single-statement, read-only SELECT query against SQLite and return rows. Automatically applies LIMIT 1000 if not present."
+            name = "query",
+            description = "Execute a safe, single-statement, read-only SELECT query against dv and return rows. Automatically applies LIMIT 1000 if not present."
     )
-    public SqlQueryResult querySqlite(SqlQueryInput input) {
-        String sql = input.sql().trim();
+    public SqlQueryResult querySqlite(String input) {
+        String sql = input.trim();
 
         validateReadOnlySelect(sql);
 

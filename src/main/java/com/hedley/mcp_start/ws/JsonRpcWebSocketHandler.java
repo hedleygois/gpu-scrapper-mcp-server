@@ -33,11 +33,9 @@ public class JsonRpcWebSocketHandler extends TextWebSocketHandler {
             session.sendMessage(new TextMessage(objectMapper.writeValueAsString(response)));
         } catch (Exception e) {
             try {
-                // Best-effort error response; id unknown if parse failed
                 JsonRpcResponse response = JsonRpcResponse.error(null, -32700, "Parse/processing error: " + e.getMessage());
                 session.sendMessage(new TextMessage(objectMapper.writeValueAsString(response)));
             } catch (Exception ignored) {
-                // ignore secondary failures
             }
         }
     }
