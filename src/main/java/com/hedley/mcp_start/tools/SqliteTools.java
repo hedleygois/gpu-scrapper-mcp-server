@@ -61,11 +61,9 @@ public class SqliteTools {
 
         validateReadOnlySelect(sql);
 
-        String sqlWithLimit = ensureLimit(sql, 1000);
-
         List<Map<String, Object>> rowsAsMaps;
         try {
-            rowsAsMaps = jdbcTemplate.queryForList(sqlWithLimit);
+            rowsAsMaps = jdbcTemplate.queryForList(sql);
         } catch (DataAccessException ex) {
             String message = ex.getMostSpecificCause() != null ? 
                     ex.getMostSpecificCause().getMessage() : ex.getMessage();
@@ -86,7 +84,6 @@ public class SqliteTools {
 
     private void validateReadOnlySelect(String sql) {
         String lowered = sql.toLowerCase();
-
         if (lowered.contains(";")) {
             throw new IllegalArgumentException("Only a single statement is allowed (no semicolons).");
         }
@@ -103,10 +100,5 @@ public class SqliteTools {
         if (containsForbidden) {
             throw new IllegalArgumentException("Statement must be read-only SELECT without DDL/DML.");
         }
-    }
-
-    private String ensureLimit(String sql, int limit) {
-        String lowered = sql.toLowerCase();
-        return lowered.contains(" limit ") ? sql : sql + " LIMIT " + limit;
     }
 }
