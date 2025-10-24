@@ -42,6 +42,7 @@ public class JsonRpcWebSocketHandler extends TextWebSocketHandler {
 
     private JsonRpcResponse handleToolCall(JsonRpcRequest request) {
         try {
+            System.out.println("handleToolCall: " + request.params());
             Object result = mcpToolService.callToolFromParamsObject(request.params());
             return JsonRpcResponse.success(request.id(), result);
         } catch (Exception e) {

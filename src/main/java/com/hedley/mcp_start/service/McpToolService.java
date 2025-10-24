@@ -53,6 +53,38 @@ public class McpToolService {
         ));
         tools.add(queryTool);
 
+        Map<String, Object> writeTool = new HashMap<>();
+        writeTool.put("name", "write_data");
+        writeTool.put("description", "Insert complete scrape data into the database. Input JSON format: {\"scrape\": {\"timestamp\": \"2025-01-01T12:00:00Z\", \"items\": [{\"price\": 356.99, \"name\": \"XFX RT 7600XT\", \"url\": \"https://example.com\", \"store\": \"Best Buy\", \"item_type\": \"GPU\"}]}}. Validates data against table schemas before insertion.");
+        writeTool.put("inputSchema", Map.of(
+            "type", "object",
+            "properties", Map.of(
+                "scrape", Map.of(
+                    "type", "object",
+                    "properties", Map.of(
+                        "timestamp", Map.of("type", "string", "description", "ISO timestamp of the scrape"),
+                        "items", Map.of(
+                            "type", "array",
+                            "items", Map.of(
+                                "type", "object",
+                                "properties", Map.of(
+                                    "price", Map.of("type", "number", "description", "Item price"),
+                                    "name", Map.of("type", "string", "description", "Item name"),
+                                    "url", Map.of("type", "string", "description", "Item URL"),
+                                    "store", Map.of("type", "string", "description", "Store name"),
+                                    "item_type", Map.of("type", "string", "enum", List.of("CPU", "GPU"), "description", "Item type")
+                                ),
+                                "required", List.of("price", "name", "url", "store", "item_type")
+                            )
+                        )
+                    ),
+                    "required", List.of("timestamp", "items")
+                )
+            ),
+            "required", List.of("scrape")
+        ));
+        tools.add(writeTool);
+
         return Map.of("tools", tools);
     }
 
